@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from openai import OpenAI
+from typing import Optional
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
@@ -8,7 +9,7 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 WHISPER_MAX_BYTES = 25 * 1024 * 1024
 
 
-def transcribe(audio_path: str, language: str | None = None) -> str:
+def transcribe(audio_path: str, language: Optional[str] = None) -> str:
     """
     Transcribe an audio file using OpenAI Whisper.
     Supports: mp3, mp4, mpeg, mpga, m4a, wav, webm.
@@ -28,7 +29,7 @@ def transcribe(audio_path: str, language: str | None = None) -> str:
     return _transcribe_file(audio_path, language)
 
 
-def _transcribe_file(audio_path: str, language: str | None) -> str:
+def _transcribe_file(audio_path: str, language: Optional[str]) -> str:
     """Single-file transcription via Whisper."""
     kwargs = {"model": "whisper-1", "response_format": "text"}
     if language:
@@ -39,7 +40,7 @@ def _transcribe_file(audio_path: str, language: str | None) -> str:
     return result if isinstance(result, str) else result.text
 
 
-def _transcribe_chunked(audio_path: str, language: str | None,
+def _transcribe_chunked(audio_path: str, language: Optional[str],
                         chunk_minutes: int = 10) -> str:
     """
     Split audio into chunks using ffmpeg, transcribe each,

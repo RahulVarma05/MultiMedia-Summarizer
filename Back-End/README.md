@@ -93,7 +93,7 @@ Typical time: **15–30 seconds** for a 5-minute video.
 ├── ocr_utils.py        # Tesseract OCR + PDF extraction
 ├── file_utils.py       # File type detection + document parsing
 ├── user_model.py       # SQLAlchemy User model
-├── summaru_model.py    # SQLAlchemy Summary model
+├── summary_model.py    # SQLAlchemy Summary model
 ├── routes/
 │   ├── upload.py       # POST /api/upload
 │   ├── analyze.py      # POST /api/analyze + GET /api/status

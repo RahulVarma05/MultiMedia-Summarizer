@@ -17,6 +17,24 @@ def extract_text(file_path: str) -> dict:
         }
     """
     suffix = Path(file_path).suffix.lower().lstrip(".")
+    
+    # Check if the file exceeds 100MB (100 * 1024 * 1024 bytes)
+    try:
+        if os.path.getsize(file_path) > 100 * 1024 * 1024:
+            return {
+                "text": "",
+                "file_type": suffix,
+                "word_count": 0,
+                "error": "File extraction failed: File exceeds the 100MB memory limit.",
+            }
+    except Exception as e:
+        return {
+            "text": "",
+            "file_type": suffix,
+            "word_count": 0,
+            "error": str(e),
+        }
+
     handlers = {
         "pdf":  _extract_pdf,
         "docx": _extract_docx,

@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
 import jwt
 import os
+import logging
 
 db = SQLAlchemy()
 bcrypt = Bcrypt()
@@ -33,7 +34,7 @@ class User(db.Model):
         """Generate a JWT valid for `expires_in` seconds (default 24 h)."""
         payload = {
             "user_id": self.id,
-            "exp":     datetime.now(timezone.utc).timestamp() + expires_in,
+            "exp":     int(datetime.now(timezone.utc).timestamp()) + expires_in,
         }
         return jwt.encode(payload, os.getenv("SECRET_KEY", "dev-secret"),
                           algorithm="HS256")
@@ -45,7 +46,11 @@ class User(db.Model):
             payload = jwt.decode(token, os.getenv("SECRET_KEY", "dev-secret"),
                                  algorithms=["HS256"])
             return User.query.get(payload["user_id"])
-        except Exception:
+        except jwt.ExpiredSignatureError:
+            logging.warning("JWT validation failed: Token has expired.")
+            return None
+        except Exception as e:
+            logging.warning(f"JWT validation failed: {str(e)}")
             return None
 
     def to_dict(self) -> dict:

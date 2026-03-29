@@ -14,6 +14,11 @@ def analyze():
     If DB is configured, creates a Summary row and dispatches a Celery task.
     Falls back to synchronous processing if Celery/DB are unavailable.
     """
+    from routes.auth import get_current_user
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "Unauthorized. Invalid or missing token."}), 401
+
     data = request.get_json(silent=True) or {}
     file_path = data.get("file_path") or data.get("filePath")
     style     = data.get("style", "concise")
@@ -27,7 +32,7 @@ def analyze():
     # ── Try async path (Celery + DB) ──────────
     try:
         from user_model import db
-        from summaru_model import Summary
+        from summary_model import Summary
 
         filename   = os.path.basename(file_path)
         file_size  = os.path.getsize(file_path)
@@ -36,7 +41,7 @@ def analyze():
         media_type = get_media_type(file_path)
 
         summary_row = Summary(
-            user_id    = 1,          # TODO: get from JWT token
+            user_id    = user.id,
             filename   = filename,
             file_path  = file_path,
             file_size  = file_size,
@@ -115,11 +120,16 @@ def task_status(task_id: str):
 def list_summaries():
     """
     GET /api/summaries
-    Returns all summaries for the current user (TODO: filter by JWT).
+    Returns all summaries for the current user.
     """
+    from routes.auth import get_current_user
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+        
     try:
-        from summaru_model import Summary
-        rows = Summary.query.order_by(Summary.created_at.desc()).limit(50).all()
+        from summary_model import Summary
+        rows = Summary.query.filter_by(user_id=user.id).order_by(Summary.created_at.desc()).limit(50).all()
         return jsonify([r.to_dict() for r in rows])
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -128,9 +138,17 @@ def list_summaries():
 @bp.route("/summaries/<int:summary_id>", methods=["GET"])
 def get_summary(summary_id: int):
     """GET /api/summaries/<id>"""
+    from routes.auth import get_current_user
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+        
     try:
-        from summaru_model import Summary
+        from summary_model import Summary
         row = Summary.query.get_or_404(summary_id)
+        if row.user_id != user.id:
+            return jsonify({"error": "Forbidden"}), 403
+            
         return jsonify(row.to_dict())
     except Exception as e:
         return jsonify({"error": str(e)}), 500

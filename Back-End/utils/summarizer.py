@@ -23,11 +23,11 @@ def summarize_text(text: str, context: str = "", style: str = "concise") -> str:
     prompt = (
         f"You are an expert summarizer. {instruction}\n\n"
         f"{'Context: ' + context + chr(10) if context else ''}"
-        f"Content to summarize:\n\n{text[:12000]}"  # cap at ~12k chars to stay in budget
+        f"Content to summarize:\n\n{text[:48000]}"  # cap at 48k characters (not words) to stay in budget
     )
 
     msg = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
@@ -48,7 +48,7 @@ def summarize_image(image_path: str) -> str:
         image_b64 = base64.standard_b64encode(f.read()).decode("utf-8")
 
     msg = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
         max_tokens=1024,
         messages=[{
             "role": "user",
@@ -97,7 +97,7 @@ def summarize_video_content(transcript: str, frames_b64: list[str],
     })
 
     msg = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
         max_tokens=1500,
         messages=[{"role": "user", "content": content}],
     )
@@ -145,7 +145,7 @@ def summarize_long_text(text: str, chunk_size: int = 8000) -> str:
         f"{combined}"
     )
     msg = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
         max_tokens=1500,
         messages=[{"role": "user", "content": final_prompt}],
     )
